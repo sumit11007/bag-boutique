@@ -1,0 +1,62 @@
+# Optional: SSH deploy to EC2/VPS after images are published (main only).
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [Publish Docker images]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    if: >
+      github.event.workflow_run.conclusion == 'success' ||
+      github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Skip if deploy secrets missing
+        id: check
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "DEPLOY_HOST or DEPLOY_SSH_KEY not set — skipping deploy."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy over SSH
+        if: steps.check.outputs.skip != 'true'
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          API_IMAGE: ghcr.io/sam11007/bag-boutique-api:latest
+          SHOP_IMAGE: ghcr.io/sam11007/bag-boutique-shop:latest
+          HTTP_PORT: ${{ secrets.DEPLOY_HTTP_PORT || '8080' }}
+          GHCR_TOKEN: ${{ secrets.GHCR_READ_TOKEN || secrets.GITHUB_TOKEN }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER || 'ubuntu' }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          port: ${{ secrets.DEPLOY_SSH_PORT || 22 }}
+          envs: API_IMAGE,SHOP_IMAGE,HTTP_PORT,GHCR_TOKEN
+          script: |
+            set -euo pipefail
+            DEPLOY_PATH="${{ secrets.DEPLOY_PATH || '/opt/bag-boutique' }}"
+            cd "$DEPLOY_PATH"
+            if [ -f docker-compose.registry.yml ]; then
+              echo "$GHCR_TOKEN" | docker login ghcr.io -u ${{ github.repository_owner }} --password-stdin
+              export API_IMAGE SHOP_IMAGE HTTP_PORT
+              docker compose -f docker-compose.registry.yml pull
+              docker compose -f docker-compose.registry.yml up -d
+              sleep 5
+              curl -fsS "http://127.0.0.1:${HTTP_PORT}/health"
+              docker compose -f docker-compose.registry.yml ps
+            else
+              echo "Missing docker-compose.registry.yml in $DEPLOY_PATH — clone repo first."
+              exit 1
+            fi

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.env
+backend/.env
+backend/hisab_easy.db
+backend/uploads/
+backend/app/uploads/
+frontend/.env
+.DS_Store

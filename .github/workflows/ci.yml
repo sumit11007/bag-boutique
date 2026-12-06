@@ -1,0 +1,68 @@
+# Build Docker stack and smoke-test /health (SQLite API + nginx shop).
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docker-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create .env for containers
+        run: |
+          {
+            echo "SECRET_KEY=${{ secrets.SECRET_KEY || 'ci-github-actions-secret-key-min-32-chars' }}"
+            echo "OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY || '' }}"
+            echo "OPENAI_MODEL=${{ secrets.OPENAI_MODEL || 'gpt-4o-mini' }}"
+            echo "OPENAI_IMAGE_MODEL=${{ secrets.OPENAI_IMAGE_MODEL || 'gpt-image-1' }}"
+            echo "OPENAI_ENHANCE_PRODUCT_IMAGES=${{ secrets.OPENAI_ENHANCE_PRODUCT_IMAGES || 'false' }}"
+            if [ -n "${{ secrets.CORS_ORIGINS }}" ]; then
+              echo "CORS_ORIGINS=${{ secrets.CORS_ORIGINS }}"
+            fi
+          } > .env
+
+      - name: Build images
+        run: docker compose build
+
+      - name: Start stack
+        env:
+          HTTP_PORT: 18080
+        run: docker compose up -d
+
+      - name: Wait for healthy containers
+        run: |
+          echo "Waiting for boutique_api / boutique_shop..."
+          for i in $(seq 1 36); do
+            API=$(docker inspect --format='{{.State.Health.Status}}' boutique_api 2>/dev/null || echo starting)
+            SHOP=$(docker inspect --format='{{.State.Health.Status}}' boutique_shop 2>/dev/null || echo starting)
+            echo "  api=$API shop=$SHOP"
+            if [ "$API" = "healthy" ] && [ "$SHOP" = "healthy" ]; then
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose ps -a
+          docker compose logs
+          exit 1
+
+      - name: HTTP smoke tests
+        run: |
+          curl -fsS "http://127.0.0.1:18080/health"
+          curl -fsS -o /dev/null -w "shop=%{http_code}\n" "http://127.0.0.1:18080/"
+          curl -fsS -o /dev/null -w "api=%{http_code}\n" "http://127.0.0.1:18080/api/store/home"
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

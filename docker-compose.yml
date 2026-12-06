@@ -1,0 +1,50 @@
+# Sneha's Bag Boutique — one VM / one `docker compose up`
+# Shop + API on one origin (nginx proxies /api and /uploads). Data in volume `boutique_data`.
+#
+#   cp .env.example .env   # edit SECRET_KEY, OPENAI_API_KEY
+#   docker compose up -d --build
+#   open http://localhost:8080
+
+services:
+  api:
+    build: ./backend
+    container_name: boutique_api
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: sqlite:////data/hisab_easy.db
+    volumes:
+      - boutique_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+
+  shop:
+    build: ./frontend
+    container_name: boutique_shop
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  boutique_data:

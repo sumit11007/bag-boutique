@@ -1,0 +1,49 @@
+# Pull pre-built images (no local build). Used with docker-pull-run.sh or:
+#   docker compose -f docker-compose.registry.yml pull
+#   HTTP_PORT=8080 docker compose -f docker-compose.registry.yml up -d
+#
+# Images must exist on GHCR — maintainers run ./docker-publish.sh
+
+services:
+  api:
+    image: ${API_IMAGE:-ghcr.io/sam11007/bag-boutique-api:latest}
+    container_name: boutique_api
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: sqlite:////data/hisab_easy.db
+    volumes:
+      - boutique_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+
+  shop:
+    image: ${SHOP_IMAGE:-ghcr.io/sam11007/bag-boutique-shop:latest}
+    container_name: boutique_shop
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  boutique_data:
