@@ -8,7 +8,6 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
 from app.api.deps import AdminBusiness, CurrentAdmin, DbSession
-from app.api.routes.admin_store import UPLOAD_DIR
 from app.services.product_admin import admin_product_out
 from app.models.entities import Product
 from app.schemas.store import (
@@ -20,6 +19,7 @@ from app.schemas.store import (
 )
 from app.services.bag_codes import assign_unique_bag_code, ensure_product_bag_code
 from app.services.image_enhance import enhance_product_background
+from app.services.imagekit import ImageKitError, ImageKitNotConfigured, store_image
 from app.core.config import openai_configured, settings
 from app.services.product_ai import analyze_product_input
 
@@ -54,12 +54,12 @@ def _commit_temp_image(token: str) -> str | None:
     if not matches:
         return None
     src = matches[0]
-    ext = src.suffix or ".jpg"
-    filename = f"{uuid.uuid4().hex}{ext}"
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    dest = UPLOAD_DIR / filename
-    shutil.move(str(src), str(dest))
-    return f"/uploads/products/{filename}"
+    try:
+        return store_image(src, "products", max_width=1200)
+    except ImageKitNotConfigured as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ImageKitError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 @router.get("/status")

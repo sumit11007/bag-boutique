@@ -12,6 +12,9 @@ import { CheckoutPage } from './pages/store/CheckoutPage'
 import { OrderSuccessPage } from './pages/store/OrderSuccessPage'
 import { AccountLoginPage } from './pages/store/AccountLoginPage'
 import { AccountRegisterPage } from './pages/store/AccountRegisterPage'
+import { TermsPage } from './pages/store/TermsPage'
+import { PrivacyPage } from './pages/store/PrivacyPage'
+import { ShippingReturnsPage } from './pages/store/ShippingReturnsPage'
 import { AdminLoginPage } from './pages/admin/AdminLoginPage'
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage'
 import { AdminProductsPage } from './pages/admin/AdminProductsPage'
@@ -36,6 +39,9 @@ export default function App() {
               <Route path="order-success" element={<OrderSuccessPage />} />
               <Route path="account/login" element={<AccountLoginPage />} />
               <Route path="account/register" element={<AccountRegisterPage />} />
+              <Route path="terms" element={<TermsPage />} />
+              <Route path="privacy" element={<PrivacyPage />} />
+              <Route path="shipping-returns" element={<ShippingReturnsPage />} />
             </Route>
 
             <Route path="/admin/login" element={<AdminLoginPage />} />

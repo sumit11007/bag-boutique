@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     openai_image_edit_prompt: str | None = None
     # Comma-separated storefront origins for CORS (production split hosting)
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173"
+    # Product and banner photos are uploaded here so they do not stay on the server disk.
+    imagekit_id: str = "gduqsaxcp"
+    imagekit_url_endpoint: str | None = None
+    imagekit_private_key: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=(

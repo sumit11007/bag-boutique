@@ -25,6 +25,7 @@ from app.services.order_cancel import cancel_delivery_order
 from app.services.admin_analytics import build_analytics
 from app.services.bag_codes import ensure_product_bag_code
 from app.services.image_enhance import enhance_product_background
+from app.services.imagekit import ImageKitError, ImageKitNotConfigured, store_image
 from app.services.offline_sale import record_offline_sale
 from app.services.product_admin import admin_product_out
 
@@ -145,10 +146,13 @@ async def upload_product_image(
     dest = UPLOAD_DIR / filename
     with dest.open("wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
-    dest, enhanced = await enhance_product_background(dest)
-    if enhanced:
-        filename = dest.name
-    p.image_url = f"/uploads/products/{filename}"
+    dest, _enhanced = await enhance_product_background(dest)
+    try:
+        p.image_url = store_image(dest, "products", max_width=1200)
+    except ImageKitNotConfigured as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ImageKitError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
     db.commit()
     db.refresh(p)
     return admin_product_out(p)
@@ -265,7 +269,12 @@ async def upload_banner_image(
     dest = BANNER_UPLOAD_DIR / filename
     with dest.open("wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
-    banner.image_url = f"/uploads/banners/{filename}"
+    try:
+        banner.image_url = store_image(dest, "banners", max_width=1600)
+    except ImageKitNotConfigured as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ImageKitError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
     db.commit()
     db.refresh(banner)
     return banner

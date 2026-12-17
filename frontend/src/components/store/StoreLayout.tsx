@@ -49,7 +49,23 @@ export function StoreLayout() {
             <p className="font-semibold text-boutique-gold">Contact</p>
             <p className="mt-2 text-sm text-boutique-blush">+91 86172 17871</p>
             <p className="text-sm text-boutique-blush">snehapaul995@gmail.com</p>
-            <p className="mt-2 text-sm text-boutique-blush">Pan-India delivery | Quality assured</p>
+            <p className="mt-2 text-sm text-boutique-blush">Every order is confirmed on WhatsApp before delivery.</p>
+          </div>
+        </div>
+        <div className="border-t border-white/10">
+          <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 text-sm text-boutique-blush sm:flex-row sm:items-center sm:justify-between">
+            <p>© Sneha 2026. All rights reserved.</p>
+            <nav className="flex flex-wrap gap-x-4 gap-y-2">
+              <Link to="/terms" className="hover:text-white">
+                Terms
+              </Link>
+              <Link to="/privacy" className="hover:text-white">
+                Privacy
+              </Link>
+              <Link to="/shipping-returns" className="hover:text-white">
+                Shipping & returns
+              </Link>
+            </nav>
           </div>
         </div>
       </footer>

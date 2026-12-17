@@ -78,7 +78,7 @@ export function CheckoutPage() {
           </p>
         )}
         <Field label="Full name" value={form.customer_name} onChange={(v) => setForm((f) => ({ ...f, customer_name: v }))} required />
-        <Field label="Phone" value={form.customer_phone} onChange={(v) => setForm((f) => ({ ...f, customer_phone: v }))} required />
+        <Field label="WhatsApp number" value={form.customer_phone} onChange={(v) => setForm((f) => ({ ...f, customer_phone: v }))} required />
         <Field label="Email (optional)" value={form.customer_email} onChange={(v) => setForm((f) => ({ ...f, customer_email: v }))} />
         <Field label="Address" value={form.address_line} onChange={(v) => setForm((f) => ({ ...f, address_line: v }))} required />
         <div className="grid gap-3 sm:grid-cols-3">
@@ -104,6 +104,22 @@ export function CheckoutPage() {
           </div>
         </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
+        <p className="text-xs leading-relaxed text-slate-600">
+          We deliver this order only after you confirm it on WhatsApp at +91 86172 17871. By placing it you agree to
+          the{' '}
+          <Link to="/terms" className="font-semibold text-boutique-maroon underline">
+            terms
+          </Link>
+          ,{' '}
+          <Link to="/privacy" className="font-semibold text-boutique-maroon underline">
+            privacy policy
+          </Link>
+          , and{' '}
+          <Link to="/shipping-returns" className="font-semibold text-boutique-maroon underline">
+            shipping and returns
+          </Link>
+          .
+        </p>
         <button type="submit" disabled={busy} className="w-full rounded-full bg-boutique-gold py-3 font-bold text-boutique-maroon disabled:opacity-50">
           {busy ? 'Placing order…' : 'Place order & pay'}
         </button>
