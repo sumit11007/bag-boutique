@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useCart } from '../../context/CartContext'
-import { api, formatInr, productImageUrl, type Product } from '../../lib/api'
+import { PriceTag } from '../../components/store/PriceTag'
+import { api, productImageUrl, type Product } from '../../lib/api'
 
 export function ProductDetailPage() {
   const { id } = useParams()
@@ -48,7 +49,9 @@ function MainDetails({
       {product.bag_code && (
         <p className="mt-1 font-mono text-sm text-slate-500">Bag code: {product.bag_code}</p>
       )}
-      <p className="mt-4 text-2xl font-bold text-boutique-maroon">{formatInr(product.selling_price)}</p>
+      <div className="mt-4">
+        <PriceTag product={product} size="lg" />
+      </div>
       <p className="mt-4 leading-relaxed text-slate-700">{product.description}</p>
       <p className="mt-2 text-sm text-slate-500">{product.stock_quantity > 0 ? `${product.stock_quantity} in stock` : 'Out of stock'}</p>
       <div className="mt-6 flex flex-wrap items-center gap-3">

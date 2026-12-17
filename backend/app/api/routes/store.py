@@ -14,6 +14,7 @@ from app.schemas.store import (
     StoreInfoOut,
     StoreOrderOut,
 )
+from app.services.pricing import sale_price
 from app.services.store_orders import place_order
 
 router = APIRouter(prefix="/store", tags=["store"])
@@ -74,35 +75,22 @@ def catalog_products(
         )
     if category and category != "all":
         query = query.filter(Product.category == category)
-    if min_price is not None:
-        query = query.filter(Product.selling_price >= min_price)
-    if max_price is not None:
-        query = query.filter(Product.selling_price <= max_price)
 
-    if sort == "price_asc":
-        query = query.order_by(Product.selling_price.asc())
-    elif sort == "price_desc":
-        query = query.order_by(Product.selling_price.desc())
-    elif sort == "name":
+    if sort == "name":
         query = query.order_by(Product.name.asc())
-    else:
+    elif sort not in {"price_asc", "price_desc"}:
         query = query.order_by(Product.created_at.desc())
 
     products = query.all()
-    return [
-        CatalogProductOut(
-            id=p.id,
-            name=p.name,
-            description=p.description,
-            category=p.category,
-            bag_code=p.barcode,
-            selling_price=p.selling_price,
-            stock_quantity=p.stock_quantity,
-            image_url=p.image_url,
-            unit=p.unit,
-        )
-        for p in products
-    ]
+    if min_price is not None:
+        products = [p for p in products if sale_price(p.selling_price, p.discount_percent) >= min_price]
+    if max_price is not None:
+        products = [p for p in products if sale_price(p.selling_price, p.discount_percent) <= max_price]
+    if sort == "price_asc":
+        products.sort(key=lambda p: sale_price(p.selling_price, p.discount_percent))
+    elif sort == "price_desc":
+        products.sort(key=lambda p: sale_price(p.selling_price, p.discount_percent), reverse=True)
+    return [_catalog_out(p) for p in products]
 
 
 @router.get("/products/{product_id}", response_model=CatalogProductOut)
@@ -114,6 +102,10 @@ def catalog_product(product_id: int, db: DbSession):
     )
     if not p:
         raise HTTPException(status_code=404, detail="Product not found")
+    return _catalog_out(p)
+
+
+def _catalog_out(p: Product) -> CatalogProductOut:
     return CatalogProductOut(
         id=p.id,
         name=p.name,
@@ -121,6 +113,7 @@ def catalog_product(product_id: int, db: DbSession):
         category=p.category,
         bag_code=p.barcode,
         selling_price=p.selling_price,
+        discount_percent=p.discount_percent or 0,
         stock_quantity=p.stock_quantity,
         image_url=p.image_url,
         unit=p.unit,

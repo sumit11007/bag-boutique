@@ -11,6 +11,7 @@ def admin_product_out(p: Product) -> AdminProductOut:
         bag_code=p.barcode,
         purchase_price=p.purchase_price,
         selling_price=p.selling_price,
+        discount_percent=p.discount_percent or 0,
         stock_quantity=p.stock_quantity,
         image_url=p.image_url,
         unit=p.unit,

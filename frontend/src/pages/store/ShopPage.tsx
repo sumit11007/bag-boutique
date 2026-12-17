@@ -127,17 +127,17 @@ function ProductRegion({
 }) {
   if (view === 'list') {
     return (
-      <div className="mt-6 space-y-3">
+      <div className="mt-6 space-y-2">
         {products.map((p) => (
-          <ProductCard key={p.id} product={p} onAdd={() => onAdd(p)} />
+          <ProductCard key={p.id} product={p} layout="list" onAdd={() => onAdd(p)} />
         ))}
       </div>
     )
   }
   return (
-    <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
       {products.map((p) => (
-        <ProductCard key={p.id} product={p} onAdd={() => onAdd(p)} />
+        <ProductCard key={p.id} product={p} layout="compact" onAdd={() => onAdd(p)} />
       ))}
     </div>
   )

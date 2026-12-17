@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useCart } from '../../context/CartContext'
-import { api, formatInr } from '../../lib/api'
+import { api, formatInr, saleAmount } from '../../lib/api'
 
 const SHIPPING = 99
 
@@ -132,7 +132,7 @@ export function CheckoutPage() {
               <span>
                 {i.product.name} × {i.quantity}
               </span>
-              <span>{formatInr(parseFloat(i.product.selling_price) * i.quantity)}</span>
+              <span>{formatInr(saleAmount(i.product) * i.quantity)}</span>
             </li>
           ))}
         </ul>

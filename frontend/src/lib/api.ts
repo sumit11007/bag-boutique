@@ -75,6 +75,7 @@ export type Product = {
   bag_code?: string | null
   selling_price: string
   purchase_price?: string
+  discount_percent?: number
   stock_quantity: number
   image_url: string | null
   unit: string
@@ -282,6 +283,23 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+  offlineSales: (productId: number) =>
+    request<
+      Array<{
+        id: number
+        product_name: string
+        quantity: number
+        revenue: string
+        profit: string
+        payment_method: string
+        created_at: string
+      }>
+    >(`/api/admin/products/${productId}/offline-sales`),
+  undoOfflineSale: (productId: number, saleId: number) =>
+    request<{ id: number; restored_quantity: number; stock_quantity: number }>(
+      `/api/admin/products/${productId}/offline-sales/${saleId}/undo`,
+      { method: 'POST' },
+    ),
 
   adminBanners: () => request<HomeBanner[]>('/api/admin/banners'),
   createBanner: (body: Record<string, unknown>) =>
@@ -311,6 +329,19 @@ export const api = {
 export function formatInr(value: string | number) {
   const n = typeof value === 'string' ? parseFloat(value) : value
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n)
+}
+
+export function discountPercent(product: { discount_percent?: number | null }) {
+  const n = Number(product.discount_percent ?? 0)
+  if (!Number.isFinite(n) || n <= 0) return 0
+  return Math.min(100, Math.round(n))
+}
+
+export function saleAmount(product: { selling_price: string; discount_percent?: number | null }) {
+  const mrp = parseFloat(product.selling_price) || 0
+  const off = discountPercent(product)
+  if (off <= 0) return mrp
+  return Math.round((mrp * (100 - off)) / 100)
 }
 
 export function productImageUrl(url: string | null, _category: string) {

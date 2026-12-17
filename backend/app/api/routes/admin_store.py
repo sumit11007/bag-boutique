@@ -26,7 +26,7 @@ from app.services.admin_analytics import build_analytics
 from app.services.bag_codes import ensure_product_bag_code
 from app.services.image_enhance import enhance_product_background
 from app.services.imagekit import ImageKitError, ImageKitNotConfigured, store_image
-from app.services.offline_sale import record_offline_sale
+from app.services.offline_sale import list_offline_sales, record_offline_sale, undo_offline_sale
 from app.services.product_admin import admin_product_out
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -99,6 +99,28 @@ def archive_product(product_id: int, db: DbSession, business: AdminBusiness, _ad
     )
     db.commit()
     return {"id": product_id, "removed": True}
+
+
+@router.get("/products/{product_id}/offline-sales", response_model=list[OfflineSaleOut])
+def product_offline_sales(product_id: int, db: DbSession, business: AdminBusiness, _admin: CurrentAdmin):
+    product = db.query(Product).filter(Product.id == product_id, Product.business_id == business.id).first()
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return list_offline_sales(db, business.id, product_id)
+
+
+@router.post("/products/{product_id}/offline-sales/{sale_id}/undo")
+def undo_product_offline_sale(
+    product_id: int,
+    sale_id: int,
+    db: DbSession,
+    business: AdminBusiness,
+    _admin: CurrentAdmin,
+):
+    try:
+        return undo_offline_sale(db, business.id, product_id, sale_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.post("/products/{product_id}/offline-sale", response_model=OfflineSaleOut, status_code=201)

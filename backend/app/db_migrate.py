@@ -31,3 +31,7 @@ def migrate(engine: Engine) -> None:
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE products ADD COLUMN is_archived BOOLEAN DEFAULT 0"))
                 conn.execute(text("UPDATE products SET is_archived = 0 WHERE is_archived IS NULL"))
+        if "discount_percent" not in cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE products ADD COLUMN discount_percent INTEGER DEFAULT 0"))
+                conn.execute(text("UPDATE products SET discount_percent = 0 WHERE discount_percent IS NULL"))

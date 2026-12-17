@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { Product } from '../lib/api'
+import { saleAmount, type Product } from '../lib/api'
 
 export type CartItem = { product: Product; quantity: number }
 
@@ -52,7 +52,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const remove = (productId: number) => setItems((p) => p.filter((x) => x.product.id !== productId))
     const clear = () => setItems([])
     const count = items.reduce((s, i) => s + i.quantity, 0)
-    const subtotal = items.reduce((s, i) => s + parseFloat(i.product.selling_price) * i.quantity, 0)
+    const subtotal = items.reduce((s, i) => s + saleAmount(i.product) * i.quantity, 0)
     return { items, add, setQty, remove, clear, count, subtotal }
   }, [items])
 

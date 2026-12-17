@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useCart } from '../../context/CartContext'
+import { PriceTag } from '../../components/store/PriceTag'
 import { formatInr, productImageUrl } from '../../lib/api'
 
 const SHIPPING = 99
@@ -32,7 +33,7 @@ export function CartPage() {
             />
             <div className="flex-1">
               <p className="font-semibold">{product.name}</p>
-              <p className="text-boutique-maroon">{formatInr(product.selling_price)}</p>
+              <PriceTag product={product} size="sm" />
               <LineControls productId={product.id} quantity={quantity} max={product.stock_quantity} setQty={setQty} remove={remove} />
             </div>
           </li>

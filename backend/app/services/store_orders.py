@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.models.boutique import StoreOrder, StoreOrderItem
 from app.models.entities import Product
 from app.schemas.store import CheckoutRequest
+from app.services.pricing import sale_price
 
 
 SHIPPING_FEE = Decimal("99.00")
@@ -26,7 +27,7 @@ def place_order(
 ) -> StoreOrder:
     subtotal = Decimal("0")
     cost_total = Decimal("0")
-    lines: list[tuple[Product, int, Decimal]] = []
+    lines: list[tuple[Product, int, Decimal, Decimal]] = []
 
     for line in payload.items:
         product = (
@@ -43,10 +44,11 @@ def place_order(
             raise ValueError(f"Product {line.product_id} is unavailable")
         if product.stock_quantity < line.quantity:
             raise ValueError(f"Only {product.stock_quantity} left for {product.name}")
-        line_total = product.selling_price * line.quantity
+        unit = sale_price(product.selling_price, product.discount_percent)
+        line_total = unit * line.quantity
         subtotal += line_total
         cost_total += product.purchase_price * line.quantity
-        lines.append((product, line.quantity, line_total))
+        lines.append((product, line.quantity, unit, line_total))
 
     total = subtotal + SHIPPING_FEE
     payment_status = "paid" if payload.payment_method == "online" else "pending"
@@ -74,14 +76,14 @@ def place_order(
     db.add(order)
     db.flush()
 
-    for product, qty, line_total in lines:
+    for product, qty, unit, line_total in lines:
         db.add(
             StoreOrderItem(
                 order_id=order.id,
                 product_id=product.id,
                 product_name=product.name,
                 quantity=qty,
-                unit_price=product.selling_price,
+                unit_price=unit,
                 purchase_price=product.purchase_price,
                 line_total=line_total,
             )

@@ -67,6 +67,7 @@ class Product(Base):
     barcode: Mapped[str | None] = mapped_column(String(64), index=True)
     purchase_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)
     selling_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)
+    discount_percent: Mapped[int] = mapped_column(Integer, default=0)
     stock_quantity: Mapped[int] = mapped_column(Integer, default=0)
     low_stock_limit: Mapped[int] = mapped_column(Integer, default=5)
     unit: Mapped[str] = mapped_column(String(20), default="pcs")

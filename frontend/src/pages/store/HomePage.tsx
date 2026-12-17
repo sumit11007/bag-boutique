@@ -15,7 +15,7 @@ export function HomePage() {
     api.storeInfo().then(setInfo)
     api.banners().then(setBanners)
     const p = new URLSearchParams({ sort: 'newest' })
-    api.products(p).then((rows) => setFeatured(rows.slice(0, 4)))
+    api.products(p).then((rows) => setFeatured(rows.slice(0, 8)))
   }, [])
 
   return (
@@ -31,7 +31,7 @@ export function HomePage() {
         <ContactCards info={info} />
       </section>
 
-      <section className="bg-white py-12">
+      <section className="bg-white py-8 sm:py-12">
         <div className="mx-auto max-w-6xl px-4">
           <SectionHeadline>New arrivals</SectionHeadline>
           <ProductGrid featured={featured} onAdd={add} />
@@ -70,7 +70,10 @@ function SectionHeadline({ children }: { children: React.ReactNode }) {
   return (
     <MastSection>
       <h2 className="font-display text-3xl text-boutique-maroon">{children}</h2>
-      <Link to="/shop" className="text-sm font-semibold text-boutique-gold hover:underline">
+      <Link
+        to="/shop"
+        className="inline-flex items-center rounded-full bg-boutique-maroon px-4 py-2 text-sm font-bold text-white shadow-sm hover:opacity-90"
+      >
         View all
       </Link>
     </MastSection>
@@ -83,9 +86,9 @@ function MastSection({ children }: { children: React.ReactNode }) {
 
 function ProductGrid({ featured, onAdd }: { featured: Product[]; onAdd: (p: Product, q?: number) => void }) {
   return (
-    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
       {featured.map((p) => (
-        <ProductCard key={p.id} product={p} onAdd={() => onAdd(p)} />
+        <ProductCard key={p.id} product={p} layout="compact" onAdd={() => onAdd(p)} />
       ))}
     </div>
   )

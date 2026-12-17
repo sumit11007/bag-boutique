@@ -21,6 +21,7 @@ class CatalogProductOut(BaseModel):
     category: str
     bag_code: str | None = None
     selling_price: Decimal
+    discount_percent: int = 0
     stock_quantity: int
     image_url: str | None
     unit: str
@@ -160,6 +161,7 @@ class AdminProductCreate(BaseModel):
     category: str = "handbag"
     purchase_price: Decimal = Field(ge=0, default=0)
     selling_price: Decimal = Field(ge=0)
+    discount_percent: int = Field(ge=0, le=100, default=0)
     stock_quantity: int = Field(ge=0, default=0)
     low_stock_limit: int = Field(ge=0, default=3)
     is_published: bool = True
@@ -213,6 +215,7 @@ class AdminProductUpdate(BaseModel):
     category: str | None = None
     purchase_price: Decimal | None = Field(default=None, ge=0)
     selling_price: Decimal | None = Field(default=None, ge=0)
+    discount_percent: int | None = Field(default=None, ge=0, le=100)
     stock_quantity: int | None = Field(default=None, ge=0)
     low_stock_limit: int | None = Field(default=None, ge=0)
     is_published: bool | None = None
